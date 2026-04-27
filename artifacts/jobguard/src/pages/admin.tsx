@@ -1,11 +1,11 @@
-import { useGetMe, useGetAdminOverview, useListAdminUsers, useDeleteAdminUser, getListAdminUsersQueryKey, getGetAdminOverviewQueryKey } from "@workspace/api-client-react";
+import { useGetMe, useGetAdminOverview, useListAdminUsers, useDeleteAdminUser, useUpdateAdminUserRole, getListAdminUsersQueryKey, getGetAdminOverviewQueryKey, getGetMeQueryKey } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CountUp } from "@/components/ui/count-up";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ShieldAlert, Users, Activity, ShieldCheck, Trash2, Lock } from "lucide-react";
+import { ShieldAlert, Users, Activity, ShieldCheck, Trash2, Lock, ShieldPlus, ShieldMinus } from "lucide-react";
 import { motion } from "framer-motion";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip as RechartsTooltip, BarChart, Bar } from "recharts";
 import { toast } from "sonner";
@@ -22,6 +22,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Link } from "wouter";
+import { cn } from "@/lib/utils";
 
 const COLORS = {
   safe: "hsl(160 84% 39%)",
@@ -33,9 +34,16 @@ export default function Admin() {
   const { data: me, isLoading: meLoading } = useGetMe();
   const queryClient = useQueryClient();
 
-  const { data: overview, isLoading: overviewLoading } = useGetAdminOverview();
-  const { data: users, isLoading: usersLoading } = useListAdminUsers();
+  const isAdmin = me?.role === "admin";
+
+  const { data: overview, isLoading: overviewLoading } = useGetAdminOverview({
+    query: { enabled: isAdmin, queryKey: getGetAdminOverviewQueryKey() },
+  });
+  const { data: users, isLoading: usersLoading } = useListAdminUsers({
+    query: { enabled: isAdmin, queryKey: getListAdminUsersQueryKey() },
+  });
   const deleteUserMutation = useDeleteAdminUser();
+  const updateRoleMutation = useUpdateAdminUserRole();
 
   const isLoading = meLoading || overviewLoading || usersLoading;
 
@@ -84,6 +92,21 @@ export default function Admin() {
       },
       onError: () => {
         toast.error("Failed to delete user");
+      }
+    });
+  };
+
+  const handleToggleRole = (id: number, currentRole: string) => {
+    const next = currentRole === "admin" ? "user" : "admin";
+    updateRoleMutation.mutate({ id, data: { role: next } }, {
+      onSuccess: () => {
+        toast.success(next === "admin" ? "User promoted to admin" : "Admin demoted to user");
+        queryClient.invalidateQueries({ queryKey: getListAdminUsersQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getGetAdminOverviewQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getGetMeQueryKey() });
+      },
+      onError: () => {
+        toast.error("Failed to update user role");
       }
     });
   };
@@ -182,7 +205,7 @@ export default function Admin() {
                   <TableHead>Role</TableHead>
                   <TableHead className="text-right">Analyses</TableHead>
                   <TableHead className="text-right">Joined</TableHead>
-                  <TableHead className="text-center w-[80px]">Actions</TableHead>
+                  <TableHead className="text-center w-[160px]">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -204,35 +227,52 @@ export default function Admin() {
                       {new Date(user.createdAt).toLocaleDateString()}
                     </TableCell>
                     <TableCell className="text-center">
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            disabled={user.id === me?.id || deleteUserMutation.isPending}
-                            className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 disabled:opacity-50"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent className="glass-panel border-border">
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>Delete User?</AlertDialogTitle>
-                            <AlertDialogDescription>
-                              This will permanently delete the user <span className="font-bold text-foreground">{user.email}</span> and all their analysis history. This action cannot be undone.
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel className="border-border hover:bg-white/5">Cancel</AlertDialogCancel>
-                            <AlertDialogAction 
-                              onClick={() => handleDeleteUser(user.id)}
-                              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                      <div className="flex items-center justify-center gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          disabled={user.id === me?.id || updateRoleMutation.isPending}
+                          onClick={() => handleToggleRole(user.id, user.role)}
+                          title={user.role === "admin" ? "Demote to user" : "Promote to admin"}
+                          className={cn(
+                            "h-8 w-8 disabled:opacity-50",
+                            user.role === "admin"
+                              ? "text-amber-500 hover:text-amber-400 hover:bg-amber-500/10"
+                              : "text-muted-foreground hover:text-primary hover:bg-primary/10"
+                          )}
+                        >
+                          {user.role === "admin" ? <ShieldMinus className="h-4 w-4" /> : <ShieldPlus className="h-4 w-4" />}
+                        </Button>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              disabled={user.id === me?.id || deleteUserMutation.isPending}
+                              className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 disabled:opacity-50"
                             >
-                              Delete User
-                            </AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent className="glass-panel border-border">
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Delete User?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                This will permanently delete the user <span className="font-bold text-foreground">{user.email}</span> and all their analysis history. This action cannot be undone.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel className="border-border hover:bg-white/5">Cancel</AlertDialogCancel>
+                              <AlertDialogAction
+                                onClick={() => handleDeleteUser(user.id)}
+                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                              >
+                                Delete User
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}

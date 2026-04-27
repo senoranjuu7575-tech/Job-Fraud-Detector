@@ -7,6 +7,9 @@ import {
   GetAdminKeywordsResponse,
   GetAdminTrendResponse,
   DeleteAdminUserParams,
+  UpdateAdminUserRoleParams,
+  UpdateAdminUserRoleBody,
+  UpdateAdminUserRoleResponse,
 } from "@workspace/api-zod";
 import { requireAuth, requireAdmin } from "../lib/auth";
 
@@ -130,6 +133,53 @@ router.delete(
       return;
     }
     res.sendStatus(204);
+  },
+);
+
+router.patch(
+  "/admin/users/:id/role",
+  requireAuth,
+  requireAdmin,
+  async (req, res): Promise<void> => {
+    const params = UpdateAdminUserRoleParams.safeParse(req.params);
+    if (!params.success) {
+      res.status(400).json({ error: params.error.message });
+      return;
+    }
+    const body = UpdateAdminUserRoleBody.safeParse(req.body);
+    if (!body.success) {
+      res.status(400).json({ error: body.error.message });
+      return;
+    }
+    if (params.data.id === req.appUser!.id) {
+      res.status(400).json({ error: "Cannot change your own role" });
+      return;
+    }
+    const [updated] = await db
+      .update(usersTable)
+      .set({ role: body.data.role })
+      .where(eq(usersTable.id, params.data.id))
+      .returning();
+    if (!updated) {
+      res.status(404).json({ error: "Not found" });
+      return;
+    }
+    const [{ analysesCount }] = await db
+      .select({
+        analysesCount: sql<number>`count(*)::int`,
+      })
+      .from(historyTable)
+      .where(eq(historyTable.userId, updated.id));
+    res.json(
+      UpdateAdminUserRoleResponse.parse({
+        id: updated.id,
+        name: updated.name,
+        email: updated.email,
+        role: updated.role,
+        analysesCount: Number(analysesCount ?? 0),
+        createdAt: updated.createdAt.toISOString(),
+      }),
+    );
   },
 );
 

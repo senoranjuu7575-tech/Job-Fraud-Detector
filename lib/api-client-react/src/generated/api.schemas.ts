@@ -161,6 +161,18 @@ export interface AdminOverview {
   topKeywords: KeywordCount[];
 }
 
+export type UpdateUserRoleRequestRole =
+  (typeof UpdateUserRoleRequestRole)[keyof typeof UpdateUserRoleRequestRole];
+
+export const UpdateUserRoleRequestRole = {
+  user: "user",
+  admin: "admin",
+} as const;
+
+export interface UpdateUserRoleRequest {
+  role: UpdateUserRoleRequestRole;
+}
+
 export type AdminUserRole = (typeof AdminUserRole)[keyof typeof AdminUserRole];
 
 export const AdminUserRole = {

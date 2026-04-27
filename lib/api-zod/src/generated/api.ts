@@ -190,6 +190,26 @@ export const DeleteAdminUserParams = zod.object({
 });
 
 /**
+ * @summary Promote a user to admin or demote an admin to user
+ */
+export const UpdateAdminUserRoleParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const UpdateAdminUserRoleBody = zod.object({
+  role: zod.enum(["user", "admin"]),
+});
+
+export const UpdateAdminUserRoleResponse = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  email: zod.string(),
+  role: zod.enum(["user", "admin"]),
+  analysesCount: zod.number(),
+  createdAt: zod.coerce.date(),
+});
+
+/**
  * @summary Top fraud keywords across all analyses
  */
 export const GetAdminKeywordsResponseItem = zod.object({

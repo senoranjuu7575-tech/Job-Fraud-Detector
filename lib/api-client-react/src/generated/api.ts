@@ -30,6 +30,7 @@ import type {
   MeResponse,
   SaveHistoryRequest,
   TrendPoint,
+  UpdateUserRoleRequest,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
@@ -892,6 +893,93 @@ export const useDeleteAdminUser = <
   TContext
 > => {
   return useMutation(getDeleteAdminUserMutationOptions(options));
+};
+
+/**
+ * @summary Promote a user to admin or demote an admin to user
+ */
+export const getUpdateAdminUserRoleUrl = (id: number) => {
+  return `/api/admin/users/${id}/role`;
+};
+
+export const updateAdminUserRole = async (
+  id: number,
+  updateUserRoleRequest: UpdateUserRoleRequest,
+  options?: RequestInit,
+): Promise<AdminUser> => {
+  return customFetch<AdminUser>(getUpdateAdminUserRoleUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(updateUserRoleRequest),
+  });
+};
+
+export const getUpdateAdminUserRoleMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateAdminUserRole>>,
+    TError,
+    { id: number; data: BodyType<UpdateUserRoleRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateAdminUserRole>>,
+  TError,
+  { id: number; data: BodyType<UpdateUserRoleRequest> },
+  TContext
+> => {
+  const mutationKey = ["updateAdminUserRole"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateAdminUserRole>>,
+    { id: number; data: BodyType<UpdateUserRoleRequest> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateAdminUserRole(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateAdminUserRoleMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateAdminUserRole>>
+>;
+export type UpdateAdminUserRoleMutationBody = BodyType<UpdateUserRoleRequest>;
+export type UpdateAdminUserRoleMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Promote a user to admin or demote an admin to user
+ */
+export const useUpdateAdminUserRole = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateAdminUserRole>>,
+    TError,
+    { id: number; data: BodyType<UpdateUserRoleRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateAdminUserRole>>,
+  TError,
+  { id: number; data: BodyType<UpdateUserRoleRequest> },
+  TContext
+> => {
+  return useMutation(getUpdateAdminUserRoleMutationOptions(options));
 };
 
 /**

@@ -28,3 +28,5 @@ export * from "./saveHistoryRequest";
 export * from "./saveHistoryRequestRiskLevel";
 export * from "./saveHistoryRequestVerdict";
 export * from "./trendPoint";
+export * from "./updateUserRoleRequest";
+export * from "./updateUserRoleRequestRole";

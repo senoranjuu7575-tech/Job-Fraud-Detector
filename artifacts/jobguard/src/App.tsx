@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ClerkProvider, SignIn, SignUp, Show, useClerk } from "@clerk/react";
 import { dark } from "@clerk/themes";
+import { useGetMe } from "@workspace/api-client-react";
 
 import { AppLayout } from "@/components/layout/AppLayout";
 import Landing from "@/pages/landing";
@@ -131,6 +132,17 @@ function ProtectedRoute({ component: Component }: { component: React.ComponentTy
   );
 }
 
+function AdminOnlyRoute({ component: Component }: { component: React.ComponentType }) {
+  const { data: me, isLoading } = useGetMe();
+  if (isLoading || !me) {
+    return null;
+  }
+  if (me.role !== "admin") {
+    return <Redirect to="/dashboard" />;
+  }
+  return <Component />;
+}
+
 function ClerkQueryClientCacheInvalidator() {
   const { addListener } = useClerk();
   const queryClient = useQueryClient();
@@ -192,7 +204,7 @@ function ClerkProviderWithRoutes() {
           <Route path="/insights"><ProtectedRoute component={Insights} /></Route>
           <Route path="/history"><ProtectedRoute component={HistoryPage} /></Route>
           <Route path="/profile"><ProtectedRoute component={Profile} /></Route>
-          <Route path="/admin"><ProtectedRoute component={Admin} /></Route>
+          <Route path="/admin"><ProtectedRoute component={() => <AdminOnlyRoute component={Admin} />} /></Route>
           
           <Route component={NotFound} />
         </Switch>
