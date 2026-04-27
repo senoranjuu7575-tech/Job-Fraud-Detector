@@ -1,0 +1,246 @@
+import { useGetMe, useGetAdminOverview, useListAdminUsers, useDeleteAdminUser, getListAdminUsersQueryKey, getGetAdminOverviewQueryKey } from "@workspace/api-client-react";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { CountUp } from "@/components/ui/count-up";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { ShieldAlert, Users, Activity, ShieldCheck, Trash2, Lock } from "lucide-react";
+import { motion } from "framer-motion";
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip as RechartsTooltip, BarChart, Bar } from "recharts";
+import { toast } from "sonner";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { Link } from "wouter";
+
+const COLORS = {
+  safe: "hsl(160 84% 39%)",
+  fake: "hsl(0 84% 60%)",
+  primary: "hsl(262 83% 58%)"
+};
+
+export default function Admin() {
+  const { data: me, isLoading: meLoading } = useGetMe();
+  const queryClient = useQueryClient();
+
+  const { data: overview, isLoading: overviewLoading } = useGetAdminOverview();
+  const { data: users, isLoading: usersLoading } = useListAdminUsers();
+  const deleteUserMutation = useDeleteAdminUser();
+
+  const isLoading = meLoading || overviewLoading || usersLoading;
+
+  if (me && me.role !== "admin") {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[60vh] text-center max-w-md mx-auto">
+        <div className="w-20 h-20 bg-destructive/10 text-destructive rounded-full flex items-center justify-center mb-6">
+          <Lock className="w-10 h-10" />
+        </div>
+        <h1 className="text-3xl font-bold tracking-tight mb-2">Access Denied</h1>
+        <p className="text-muted-foreground mb-8">
+          You do not have administrative privileges to view this page. This area is restricted to system administrators.
+        </p>
+        <Link href="/dashboard">
+          <Button size="lg">Return to Dashboard</Button>
+        </Link>
+      </div>
+    );
+  }
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <Skeleton className="h-10 w-1/4" />
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <Skeleton className="h-28 rounded-xl" />
+          <Skeleton className="h-28 rounded-xl" />
+          <Skeleton className="h-28 rounded-xl" />
+          <Skeleton className="h-28 rounded-xl" />
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <Skeleton className="h-[300px] rounded-xl" />
+          <Skeleton className="h-[300px] rounded-xl" />
+        </div>
+        <Skeleton className="h-[400px] rounded-xl" />
+      </div>
+    );
+  }
+
+  const handleDeleteUser = (id: number) => {
+    deleteUserMutation.mutate({ id }, {
+      onSuccess: () => {
+        toast.success("User deleted successfully");
+        queryClient.invalidateQueries({ queryKey: getListAdminUsersQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getGetAdminOverviewQueryKey() });
+      },
+      onError: () => {
+        toast.error("Failed to delete user");
+      }
+    });
+  };
+
+  return (
+    <div className="space-y-8 pb-8">
+      <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }}>
+        <h1 className="text-3xl font-bold tracking-tight text-primary">Admin Console</h1>
+        <p className="text-muted-foreground mt-1">System-wide statistics and user management.</p>
+      </motion.div>
+
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        {[
+          { title: "Total Users", val: overview?.totalUsers, icon: Users, color: "text-foreground" },
+          { title: "Total Analyses", val: overview?.totalAnalyses, icon: Activity, color: "text-primary" },
+          { title: "Fake Detected", val: overview?.fakeCount, icon: ShieldAlert, color: "text-destructive" },
+          { title: "Real Jobs", val: overview?.safeCount, icon: ShieldCheck, color: "text-safe" },
+        ].map((stat, i) => (
+          <motion.div key={i} initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.1 * i }}>
+            <Card className="glass-panel border-0 h-full">
+              <CardHeader className="p-4 pb-2">
+                <div className="flex justify-between items-center">
+                  <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">{stat.title}</CardTitle>
+                  <stat.icon className={`w-4 h-4 ${stat.color}`} />
+                </div>
+              </CardHeader>
+              <CardContent className="p-4 pt-0">
+                <div className={`text-2xl font-bold ${stat.color}`}>
+                  <CountUp end={stat.val || 0} />
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}>
+          <Card className="glass-panel border-0 h-full">
+            <CardHeader>
+              <CardTitle>System Activity</CardTitle>
+              <CardDescription>System-wide detection trends over time.</CardDescription>
+            </CardHeader>
+            <CardContent className="h-[280px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={overview?.trend || []} margin={{ top: 5, right: 20, left: -20, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+                  <XAxis dataKey="date" stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} />
+                  <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} />
+                  <RechartsTooltip 
+                    contentStyle={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px' }}
+                  />
+                  <Line type="monotone" dataKey="safe" stroke={COLORS.safe} strokeWidth={2} dot={false} activeDot={{ r: 4 }} name="Safe" />
+                  <Line type="monotone" dataKey="fake" stroke={COLORS.fake} strokeWidth={2} dot={false} activeDot={{ r: 4 }} name="Fake" />
+                </LineChart>
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
+        </motion.div>
+
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }}>
+          <Card className="glass-panel border-0 h-full">
+            <CardHeader>
+              <CardTitle>Global Top Fraud Keywords</CardTitle>
+              <CardDescription>Most frequent suspicious terms across all users.</CardDescription>
+            </CardHeader>
+            <CardContent className="h-[280px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={overview?.topKeywords || []} layout="vertical" margin={{ top: 0, right: 0, left: 40, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" horizontal={false} />
+                  <XAxis type="number" stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} />
+                  <YAxis dataKey="keyword" type="category" stroke="hsl(var(--foreground))" fontSize={12} tickLine={false} axisLine={false} width={100} />
+                  <RechartsTooltip 
+                    cursor={{ fill: 'hsl(var(--muted)/0.5)' }}
+                    contentStyle={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px' }}
+                  />
+                  <Bar dataKey="count" fill="hsl(var(--destructive))" radius={[0, 4, 4, 0]} name="Global Occurrences" />
+                </BarChart>
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
+        </motion.div>
+      </div>
+
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }}>
+        <Card className="glass-panel border-0 overflow-hidden">
+          <CardHeader>
+            <CardTitle>User Management</CardTitle>
+            <CardDescription>Manage all registered users in the system.</CardDescription>
+          </CardHeader>
+          <CardContent className="p-0">
+            <Table>
+              <TableHeader className="bg-black/20">
+                <TableRow className="border-border/50 hover:bg-transparent">
+                  <TableHead>User</TableHead>
+                  <TableHead>Role</TableHead>
+                  <TableHead className="text-right">Analyses</TableHead>
+                  <TableHead className="text-right">Joined</TableHead>
+                  <TableHead className="text-center w-[80px]">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {users?.map((user) => (
+                  <TableRow key={user.id} className="border-border/50 hover:bg-white/5">
+                    <TableCell>
+                      <div>
+                        <p className="font-medium">{user.name}</p>
+                        <p className="text-xs text-muted-foreground">{user.email}</p>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={user.role === "admin" ? "default" : "secondary"} className={user.role === "admin" ? "bg-primary text-primary-foreground" : "bg-white/10"}>
+                        {user.role}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right font-medium">{user.analysesCount}</TableCell>
+                    <TableCell className="text-right text-sm text-muted-foreground">
+                      {new Date(user.createdAt).toLocaleDateString()}
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            disabled={user.id === me?.id || deleteUserMutation.isPending}
+                            className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 disabled:opacity-50"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent className="glass-panel border-border">
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Delete User?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              This will permanently delete the user <span className="font-bold text-foreground">{user.email}</span> and all their analysis history. This action cannot be undone.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel className="border-border hover:bg-white/5">Cancel</AlertDialogCancel>
+                            <AlertDialogAction 
+                              onClick={() => handleDeleteUser(user.id)}
+                              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                            >
+                              Delete User
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      </motion.div>
+    </div>
+  );
+}

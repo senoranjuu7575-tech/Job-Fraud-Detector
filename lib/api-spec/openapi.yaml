@@ -3,20 +3,29 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: JobGuard AI - Job fraud detection API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Auth-aware user metadata
+  - name: analyze
+    description: Job posting analysis
+  - name: history
+    description: Analysis history
+  - name: insights
+    description: Personal insights and aggregates
+  - name: admin
+    description: Admin-only endpoints
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +33,251 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user profile (with role)
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /analyze:
+    post:
+      operationId: analyzeJob
+      tags: [analyze]
+      summary: Analyze a job description for fraud signals
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeRequest"
+      responses:
+        "200":
+          description: Analysis result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisResult"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /history:
+    get:
+      operationId: listHistory
+      tags: [history]
+      summary: List the current user's analysis history
+      responses:
+        "200":
+          description: User history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HistoryItem"
+    post:
+      operationId: saveHistory
+      tags: [history]
+      summary: Save an analysis result to history
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SaveHistoryRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HistoryItem"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /history/{id}:
+    delete:
+      operationId: deleteHistoryItem
+      tags: [history]
+      summary: Delete a single history item
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /insights:
+    get:
+      operationId: getInsights
+      tags: [insights]
+      summary: Get insights summary for current user
+      responses:
+        "200":
+          description: Insights summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InsightsSummary"
+
+  /dashboard:
+    get:
+      operationId: getDashboard
+      tags: [insights]
+      summary: Get user dashboard overview
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /admin/overview:
+    get:
+      operationId: getAdminOverview
+      tags: [admin]
+      summary: Admin dashboard overview
+      responses:
+        "200":
+          description: Admin overview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminOverview"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/users:
+    get:
+      operationId: listAdminUsers
+      tags: [admin]
+      summary: List all users with usage stats
+      responses:
+        "200":
+          description: Users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminUser"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/users/{id}:
+    delete:
+      operationId: deleteAdminUser
+      tags: [admin]
+      summary: Delete a user and all their history
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/keywords:
+    get:
+      operationId: getAdminKeywords
+      tags: [admin]
+      summary: Top fraud keywords across all analyses
+      responses:
+        "200":
+          description: Keywords
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/KeywordCount"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/trend:
+    get:
+      operationId: getAdminTrend
+      tags: [admin]
+      summary: System-wide fake vs real trend over time
+      responses:
+        "200":
+          description: Trend
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TrendPoint"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +288,284 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    MeResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+        clerkId:
+          type: string
+        email:
+          type: string
+        name:
+          type: string
+        role:
+          type: string
+          enum: [user, admin]
+      required:
+        - id
+        - clerkId
+        - email
+        - name
+        - role
+
+    AnalyzeRequest:
+      type: object
+      properties:
+        text:
+          type: string
+          minLength: 1
+      required:
+        - text
+
+    KeywordHit:
+      type: object
+      properties:
+        keyword:
+          type: string
+        weight:
+          type: integer
+      required:
+        - keyword
+        - weight
+
+    AnalysisResult:
+      type: object
+      properties:
+        verdict:
+          type: string
+          enum: [fake, safe]
+        confidence:
+          type: integer
+          description: Confidence percentage 0-100
+        riskLevel:
+          type: string
+          enum: [low, medium, high]
+        reasons:
+          type: array
+          items:
+            type: string
+        keywords:
+          type: array
+          items:
+            $ref: "#/components/schemas/KeywordHit"
+        explanation:
+          type: string
+      required:
+        - verdict
+        - confidence
+        - riskLevel
+        - reasons
+        - keywords
+        - explanation
+
+    SaveHistoryRequest:
+      type: object
+      properties:
+        text:
+          type: string
+        verdict:
+          type: string
+          enum: [fake, safe]
+        confidence:
+          type: integer
+        riskLevel:
+          type: string
+          enum: [low, medium, high]
+        reasons:
+          type: array
+          items:
+            type: string
+        keywords:
+          type: array
+          items:
+            $ref: "#/components/schemas/KeywordHit"
+        explanation:
+          type: string
+      required:
+        - text
+        - verdict
+        - confidence
+        - riskLevel
+        - reasons
+        - keywords
+        - explanation
+
+    HistoryItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        text:
+          type: string
+        verdict:
+          type: string
+          enum: [fake, safe]
+        confidence:
+          type: integer
+        riskLevel:
+          type: string
+          enum: [low, medium, high]
+        reasons:
+          type: array
+          items:
+            type: string
+        keywords:
+          type: array
+          items:
+            $ref: "#/components/schemas/KeywordHit"
+        explanation:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - text
+        - verdict
+        - confidence
+        - riskLevel
+        - reasons
+        - keywords
+        - explanation
+        - createdAt
+
+    DashboardSummary:
+      type: object
+      properties:
+        totalAnalyses:
+          type: integer
+        fakeCount:
+          type: integer
+        safeCount:
+          type: integer
+        averageConfidence:
+          type: integer
+        recent:
+          type: array
+          items:
+            $ref: "#/components/schemas/HistoryItem"
+        aiInsight:
+          type: string
+      required:
+        - totalAnalyses
+        - fakeCount
+        - safeCount
+        - averageConfidence
+        - recent
+        - aiInsight
+
+    TrendPoint:
+      type: object
+      properties:
+        date:
+          type: string
+        fake:
+          type: integer
+        safe:
+          type: integer
+      required:
+        - date
+        - fake
+        - safe
+
+    InsightsSummary:
+      type: object
+      properties:
+        totalAnalyses:
+          type: integer
+        fakeCount:
+          type: integer
+        safeCount:
+          type: integer
+        averageConfidence:
+          type: integer
+        trend:
+          type: array
+          items:
+            $ref: "#/components/schemas/TrendPoint"
+        topKeywords:
+          type: array
+          items:
+            $ref: "#/components/schemas/KeywordCount"
+        keyInsight:
+          type: string
+      required:
+        - totalAnalyses
+        - fakeCount
+        - safeCount
+        - averageConfidence
+        - trend
+        - topKeywords
+        - keyInsight
+
+    KeywordCount:
+      type: object
+      properties:
+        keyword:
+          type: string
+        count:
+          type: integer
+      required:
+        - keyword
+        - count
+
+    AdminOverview:
+      type: object
+      properties:
+        totalUsers:
+          type: integer
+        totalAnalyses:
+          type: integer
+        fakeCount:
+          type: integer
+        safeCount:
+          type: integer
+        trend:
+          type: array
+          items:
+            $ref: "#/components/schemas/TrendPoint"
+        topKeywords:
+          type: array
+          items:
+            $ref: "#/components/schemas/KeywordCount"
+      required:
+        - totalUsers
+        - totalAnalyses
+        - fakeCount
+        - safeCount
+        - trend
+        - topKeywords
+
+    AdminUser:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [user, admin]
+        analysesCount:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - email
+        - role
+        - analysesCount
+        - createdAt
