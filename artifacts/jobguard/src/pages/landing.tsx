@@ -1,6 +1,6 @@
 import { Link } from "wouter";
 import { motion } from "framer-motion";
-import { ShieldCheck, ShieldAlert, ArrowRight, CheckCircle2, LockKeyhole } from "lucide-react";
+import { ShieldCheck, ArrowRight, LockKeyhole } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export default function Landing() {
@@ -75,44 +75,6 @@ export default function Landing() {
           </Link>
         </motion.div>
 
-        {/* Visual Mockup */}
-        <motion.div
-          initial={{ opacity: 0, y: 40 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, delay: 0.5 }}
-          className="mt-20 w-full max-w-3xl glass-panel rounded-2xl p-6 relative overflow-hidden"
-        >
-          <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-destructive to-transparent opacity-50" />
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
-            <div>
-              <div className="text-sm text-muted-foreground mb-1">Analysis Result</div>
-              <div className="text-xl font-semibold flex items-center gap-2 text-destructive">
-                <ShieldAlert className="w-6 h-6" />
-                FAKE POSTING DETECTED
-              </div>
-            </div>
-            <div className="text-right">
-              <div className="text-sm text-muted-foreground mb-1">Confidence Score</div>
-              <div className="text-3xl font-bold text-destructive">98%</div>
-            </div>
-          </div>
-          
-          <div className="space-y-3 text-left">
-            <div className="text-sm font-medium text-muted-foreground">Suspicious Signals:</div>
-            <div className="flex items-center gap-2 text-sm">
-              <ShieldAlert className="w-4 h-4 text-destructive" />
-              <span>Requests upfront payment for "equipment"</span>
-            </div>
-            <div className="flex items-center gap-2 text-sm">
-              <ShieldAlert className="w-4 h-4 text-destructive" />
-              <span>Unrealistic compensation for entry-level role</span>
-            </div>
-            <div className="flex items-center gap-2 text-sm">
-              <ShieldAlert className="w-4 h-4 text-destructive" />
-              <span>Vague company details and unofficial email domain</span>
-            </div>
-          </div>
-        </motion.div>
       </main>
 
       {/* Footer */}
