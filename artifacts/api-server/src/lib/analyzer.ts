@@ -1,3 +1,6 @@
+import { getClassifier } from "./ml-model";
+import type { Prediction } from "./ml-classifier";
+
 export type KeywordHit = { keyword: string; weight: number };
 
 export type AnalyzerOutput = {
@@ -7,6 +10,13 @@ export type AnalyzerOutput = {
   reasons: string[];
   keywords: KeywordHit[];
   explanation: string;
+  ruleBased: { verdict: "fake" | "safe"; confidence: number };
+  ml: {
+    verdict: "fake" | "safe";
+    confidence: number;
+    scores: { fake: number; safe: number };
+    topTokens: { token: string; contribution: number }[];
+  };
 };
 
 type Rule = {
@@ -250,10 +260,37 @@ export function analyzeJobText(rawText: string): AnalyzerOutput {
     (a, b) => b.weight - a.weight,
   );
 
+  const ruleBased = { verdict, confidence };
+
+  // Run ML classifier and combine
+  const mlPrediction = runMlPrediction(text);
+
+  // Combined verdict: average of rule-confidence and ML probability,
+  // each cast as "probability that the post is FAKE".
+  const ruleFakeProb = verdict === "fake" ? confidence / 100 : 1 - confidence / 100;
+  const mlFakeProb = mlPrediction.scores.fake;
+  const combinedFake = (ruleFakeProb + mlFakeProb) / 2;
+
+  const finalVerdict: "fake" | "safe" = combinedFake >= 0.5 ? "fake" : "safe";
+  const finalConfidence = Math.max(
+    55,
+    Math.min(99, Math.round((finalVerdict === "fake" ? combinedFake : 1 - combinedFake) * 100)),
+  );
+  const finalRiskLevel: "low" | "medium" | "high" =
+    finalVerdict === "fake"
+      ? combinedFake >= 0.8
+        ? "high"
+        : combinedFake >= 0.6
+          ? "medium"
+          : "medium"
+      : combinedFake >= 0.35
+        ? "medium"
+        : "low";
+
   const explanation = buildExplanation({
-    verdict,
-    confidence,
-    riskLevel,
+    verdict: finalVerdict,
+    confidence: finalConfidence,
+    riskLevel: finalRiskLevel,
     reasons,
     keywords,
     netScore,
@@ -261,13 +298,25 @@ export function analyzeJobText(rawText: string): AnalyzerOutput {
   });
 
   return {
-    verdict,
-    confidence,
-    riskLevel,
+    verdict: finalVerdict,
+    confidence: finalConfidence,
+    riskLevel: finalRiskLevel,
     reasons,
     keywords,
     explanation,
+    ruleBased,
+    ml: {
+      verdict: mlPrediction.label,
+      confidence: Math.round(mlPrediction.probability * 100),
+      scores: mlPrediction.scores,
+      topTokens: mlPrediction.topTokens,
+    },
   };
+}
+
+function runMlPrediction(text: string): Prediction {
+  const classifier = getClassifier();
+  return classifier.predict(text);
 }
 
 function buildExplanation(args: {

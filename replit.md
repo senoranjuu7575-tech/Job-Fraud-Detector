@@ -17,26 +17,41 @@ AI-powered job-fraud detection web app. Users paste a job description and get a 
 - `users` — `{ id, clerkId (unique), email, name, role: 'user' | 'admin', createdAt }`. The first user to sign up is automatically promoted to `admin`. All others are `user`.
 - `history` — `{ id, userId, text, verdict, confidence, riskLevel, reasons (jsonb), keywords (jsonb), explanation, createdAt }`.
 
-## Analyzer
+## Analyzer (dual-engine)
 
-`artifacts/api-server/src/lib/analyzer.ts` is a transparent rule-based scorer (no ML library). It scans the text against a curated list of fraud patterns (registration fees, WhatsApp/Telegram contact, "earn money fast", unrealistic salary, urgent hiring, personal email/phone, etc.) and a list of legitimacy signals (degree requirements, concrete years of experience, real tech keywords, official careers links). Net score → verdict + confidence + risk level + a templated explanation.
+`artifacts/api-server/src/lib/analyzer.ts` runs **both** detectors and reports each separately plus a combined verdict.
+
+1. **Rule-based scorer** — transparent, no library. Curated fraud patterns (fees, WhatsApp/Telegram, "earn money fast", unrealistic salary, urgency, personal email/phone) vs. legitimacy signals (degrees, real tech keywords, careers URLs).
+2. **ML classifier** — Multinomial Naive Bayes with Laplace smoothing in `lib/ml-classifier.ts`. Trained lazily once at startup via `lib/ml-model.ts` on a curated dataset (~50 fake + ~50 safe postings in `lib/ml-dataset.ts`) using a deterministic 80/20 stratified split (seed=42). Returns probability, verdict, and top-token log-odds for explainability.
+3. **Combined verdict** — average of rule-fake-prob and ml-fake-prob; final confidence clamped 55–99%.
 
 ## API endpoints (all under `/api`)
 
 - `GET /healthz` — health probe
 - `GET /me` — current user (auto-syncs from Clerk on first call)
-- `POST /analyze` — analyze a job description
+- `POST /analyze` — analyze a job description (returns combined + ruleBased + ml + topTokens)
+- `POST /analyze/batch` — bulk analyze up to 50 items
+- `POST /analyze/url` — fetch + analyze a public URL (SSRF-guarded, html→text)
 - `GET/POST /history`, `DELETE /history/:id` — per-user history
-- `GET /dashboard` — user dashboard summary (totals, recent items, AI insight)
-- `GET /insights` — user insights (totals, trend over time, top keywords, key insight)
-- `GET /admin/overview`, `GET /admin/users`, `DELETE /admin/users/:id`, `GET /admin/keywords`, `GET /admin/trend` — admin only
+- `GET /dashboard`, `GET /insights` — user analytics
+- `GET /admin/overview|users|keywords|trend|model-metrics`, `DELETE /admin/users/:id`, `PATCH /admin/users/:id/role` — admin only
 
 ## Frontend routes
 
 - `/` — landing (signed-out) or redirect to `/dashboard` (signed-in)
-- `/sign-in/*?`, `/sign-up/*?` — Clerk auth pages, themed dark glass
-- `/dashboard`, `/analyze`, `/insights`, `/history`, `/profile` — signed-in user pages
-- `/admin` — admin-only dashboard (forbidden screen for non-admins)
+- `/sign-in/*?`, `/sign-up/*?` — Clerk auth pages
+- `/dashboard`, `/analyze`, `/bulk`, `/insights`, `/history`, `/profile` — signed-in user pages
+- `/admin` — admin-only dashboard (with ML model metrics + confusion matrix)
+
+## Tier 1 academic features (complete)
+
+- ML classifier (Naive Bayes) with confusion matrix, accuracy/precision/recall/F1.
+- Side-by-side **Rule vs ML** verdict cards on the analyze page.
+- **XAI**: dual-color highlighting in the original text (red = rule signals, amber = ML signals) + token contribution badges.
+- **Bulk** CSV upload (papaparse, max 50 rows, `text` column) with summary + per-row table.
+- **URL scan** with SSRF-safe fetch and html-to-text extraction.
+- **PDF report** export via `jspdf` (`src/lib/pdf-export.ts`).
+- **Admin model dashboard** — train/test sizes, vocabulary, accuracy/precision/recall/F1, confusion matrix.
 
 ## Workflows
 

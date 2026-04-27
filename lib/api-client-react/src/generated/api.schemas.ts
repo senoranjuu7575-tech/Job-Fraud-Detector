@@ -39,6 +39,35 @@ export interface KeywordHit {
   weight: number;
 }
 
+export interface TokenContribution {
+  token: string;
+  contribution: number;
+}
+
+export type MlPredictionVerdict =
+  (typeof MlPredictionVerdict)[keyof typeof MlPredictionVerdict];
+
+export const MlPredictionVerdict = {
+  fake: "fake",
+  safe: "safe",
+} as const;
+
+export type MlPredictionScores = {
+  fake: number;
+  safe: number;
+};
+
+export interface MlPrediction {
+  verdict: MlPredictionVerdict;
+  /** Confidence percentage 0-100 */
+  confidence: number;
+  scores: MlPredictionScores;
+  topTokens: TokenContribution[];
+}
+
+/**
+ * Final combined verdict
+ */
 export type AnalysisResultVerdict =
   (typeof AnalysisResultVerdict)[keyof typeof AnalysisResultVerdict];
 
@@ -56,7 +85,21 @@ export const AnalysisResultRiskLevel = {
   high: "high",
 } as const;
 
+export type AnalysisResultRuleBasedVerdict =
+  (typeof AnalysisResultRuleBasedVerdict)[keyof typeof AnalysisResultRuleBasedVerdict];
+
+export const AnalysisResultRuleBasedVerdict = {
+  fake: "fake",
+  safe: "safe",
+} as const;
+
+export type AnalysisResultRuleBased = {
+  verdict: AnalysisResultRuleBasedVerdict;
+  confidence: number;
+};
+
 export interface AnalysisResult {
+  /** Final combined verdict */
   verdict: AnalysisResultVerdict;
   /** Confidence percentage 0-100 */
   confidence: number;
@@ -64,6 +107,83 @@ export interface AnalysisResult {
   reasons: string[];
   keywords: KeywordHit[];
   explanation: string;
+  ruleBased: AnalysisResultRuleBased;
+  ml: MlPrediction;
+}
+
+export type BatchAnalyzeRequestItemsItem = {
+  /** Optional label/title for this item */
+  label?: string;
+  /** @minLength 1 */
+  text: string;
+};
+
+export interface BatchAnalyzeRequest {
+  /**
+   * @minItems 1
+   * @maxItems 50
+   */
+  items: BatchAnalyzeRequestItemsItem[];
+}
+
+export type BatchAnalyzeResultItemVerdict =
+  (typeof BatchAnalyzeResultItemVerdict)[keyof typeof BatchAnalyzeResultItemVerdict];
+
+export const BatchAnalyzeResultItemVerdict = {
+  fake: "fake",
+  safe: "safe",
+} as const;
+
+export type BatchAnalyzeResultItemRiskLevel =
+  (typeof BatchAnalyzeResultItemRiskLevel)[keyof typeof BatchAnalyzeResultItemRiskLevel];
+
+export const BatchAnalyzeResultItemRiskLevel = {
+  low: "low",
+  medium: "medium",
+  high: "high",
+} as const;
+
+export interface BatchAnalyzeResultItem {
+  label?: string;
+  verdict: BatchAnalyzeResultItemVerdict;
+  confidence: number;
+  riskLevel: BatchAnalyzeResultItemRiskLevel;
+  topReason?: string;
+}
+
+export interface BatchAnalyzeResult {
+  total: number;
+  fakeCount: number;
+  safeCount: number;
+  items: BatchAnalyzeResultItem[];
+}
+
+export interface AnalyzeUrlRequest {
+  url: string;
+}
+
+export interface AnalyzeUrlResult {
+  sourceUrl: string;
+  extractedText: string;
+  result: AnalysisResult;
+}
+
+export interface ConfusionMatrix {
+  truePositive: number;
+  trueNegative: number;
+  falsePositive: number;
+  falseNegative: number;
+}
+
+export interface ModelMetrics {
+  accuracy: number;
+  precision: number;
+  recall: number;
+  f1: number;
+  confusionMatrix: ConfusionMatrix;
+  trainSize: number;
+  testSize: number;
+  vocabularySize: number;
 }
 
 export type SaveHistoryRequestVerdict =

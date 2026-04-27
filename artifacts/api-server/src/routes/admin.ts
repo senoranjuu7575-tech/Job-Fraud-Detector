@@ -10,8 +10,10 @@ import {
   UpdateAdminUserRoleParams,
   UpdateAdminUserRoleBody,
   UpdateAdminUserRoleResponse,
+  GetAdminModelMetricsResponse,
 } from "@workspace/api-zod";
 import { requireAuth, requireAdmin } from "../lib/auth";
+import { getModelMetrics } from "../lib/ml-model";
 
 const router: IRouter = Router();
 
@@ -231,6 +233,16 @@ router.get(
         })),
       ),
     );
+  },
+);
+
+router.get(
+  "/admin/model-metrics",
+  requireAuth,
+  requireAdmin,
+  async (_req, res): Promise<void> => {
+    const metrics = getModelMetrics();
+    res.json(GetAdminModelMetricsResponse.parse(metrics));
   },
 );
 

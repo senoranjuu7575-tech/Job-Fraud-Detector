@@ -1,11 +1,11 @@
-import { useGetMe, useGetAdminOverview, useListAdminUsers, useDeleteAdminUser, useUpdateAdminUserRole, getListAdminUsersQueryKey, getGetAdminOverviewQueryKey, getGetMeQueryKey } from "@workspace/api-client-react";
+import { useGetMe, useGetAdminOverview, useListAdminUsers, useDeleteAdminUser, useUpdateAdminUserRole, useGetAdminModelMetrics, getListAdminUsersQueryKey, getGetAdminOverviewQueryKey, getGetMeQueryKey, getGetAdminModelMetricsQueryKey } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CountUp } from "@/components/ui/count-up";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ShieldAlert, Users, Activity, ShieldCheck, Trash2, Lock, ShieldPlus, ShieldMinus } from "lucide-react";
+import { ShieldAlert, Users, Activity, ShieldCheck, Trash2, Lock, ShieldPlus, ShieldMinus, Brain, Target, Crosshair, Gauge } from "lucide-react";
 import { motion } from "framer-motion";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip as RechartsTooltip, BarChart, Bar } from "recharts";
 import { toast } from "sonner";
@@ -41,6 +41,9 @@ export default function Admin() {
   });
   const { data: users, isLoading: usersLoading } = useListAdminUsers({
     query: { enabled: isAdmin, queryKey: getListAdminUsersQueryKey() },
+  });
+  const { data: modelMetrics } = useGetAdminModelMetrics({
+    query: { enabled: isAdmin, queryKey: getGetAdminModelMetricsQueryKey() },
   });
   const deleteUserMutation = useDeleteAdminUser();
   const updateRoleMutation = useUpdateAdminUserRole();
@@ -191,6 +194,75 @@ export default function Admin() {
         </motion.div>
       </div>
 
+      {modelMetrics && (
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }}>
+          <Card className="glass-panel border-0 overflow-hidden">
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle className="flex items-center gap-2">
+                    <Brain className="w-5 h-5 text-primary" />
+                    ML Model Metrics
+                  </CardTitle>
+                  <CardDescription>
+                    Naive Bayes classifier evaluated on a held-out test set.
+                  </CardDescription>
+                </div>
+                <div className="flex gap-2 text-xs text-muted-foreground">
+                  <Badge variant="outline" className="bg-black/20">
+                    Train: {modelMetrics.trainSize}
+                  </Badge>
+                  <Badge variant="outline" className="bg-black/20">
+                    Test: {modelMetrics.testSize}
+                  </Badge>
+                  <Badge variant="outline" className="bg-black/20">
+                    Vocab: {modelMetrics.vocabularySize}
+                  </Badge>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <MetricTile icon={Gauge} label="Accuracy" value={modelMetrics.accuracy} />
+                <MetricTile icon={Target} label="Precision" value={modelMetrics.precision} />
+                <MetricTile icon={Crosshair} label="Recall" value={modelMetrics.recall} />
+                <MetricTile icon={Activity} label="F1 Score" value={modelMetrics.f1} />
+              </div>
+
+              <div className="mt-6">
+                <h4 className="text-sm font-semibold mb-3 text-muted-foreground uppercase tracking-wider">
+                  Confusion Matrix
+                </h4>
+                <div className="grid grid-cols-3 gap-2 max-w-md">
+                  <div />
+                  <div className="text-xs text-center text-muted-foreground font-semibold uppercase">Predicted Fake</div>
+                  <div className="text-xs text-center text-muted-foreground font-semibold uppercase">Predicted Safe</div>
+
+                  <div className="text-xs text-right pr-2 text-muted-foreground font-semibold uppercase self-center">Actual Fake</div>
+                  <div className="rounded-lg bg-safe/15 border border-safe/30 text-safe text-center p-3 font-bold text-2xl">
+                    {modelMetrics.confusionMatrix.truePositive}
+                  </div>
+                  <div className="rounded-lg bg-destructive/15 border border-destructive/30 text-destructive text-center p-3 font-bold text-2xl">
+                    {modelMetrics.confusionMatrix.falseNegative}
+                  </div>
+
+                  <div className="text-xs text-right pr-2 text-muted-foreground font-semibold uppercase self-center">Actual Safe</div>
+                  <div className="rounded-lg bg-destructive/15 border border-destructive/30 text-destructive text-center p-3 font-bold text-2xl">
+                    {modelMetrics.confusionMatrix.falsePositive}
+                  </div>
+                  <div className="rounded-lg bg-safe/15 border border-safe/30 text-safe text-center p-3 font-bold text-2xl">
+                    {modelMetrics.confusionMatrix.trueNegative}
+                  </div>
+                </div>
+                <p className="text-xs text-muted-foreground mt-3">
+                  Green cells = correct predictions. Red cells = misclassifications.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
+      )}
+
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }}>
         <Card className="glass-panel border-0 overflow-hidden">
           <CardHeader>
@@ -281,6 +353,41 @@ export default function Admin() {
           </CardContent>
         </Card>
       </motion.div>
+    </div>
+  );
+}
+
+function MetricTile({
+  icon: Icon,
+  label,
+  value,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  value: number;
+}) {
+  const pct = Math.round(value * 1000) / 10;
+  const tone =
+    value >= 0.85
+      ? "text-safe"
+      : value >= 0.7
+        ? "text-amber-400"
+        : "text-destructive";
+  return (
+    <div className="bg-black/20 rounded-xl border border-white/5 p-4">
+      <div className="flex items-center gap-2 text-xs text-muted-foreground uppercase tracking-wider font-semibold mb-2">
+        <Icon className="w-3.5 h-3.5" /> {label}
+      </div>
+      <div className={cn("text-3xl font-bold", tone)}>{pct.toFixed(1)}%</div>
+      <div className="mt-2 h-1.5 bg-black/30 rounded-full overflow-hidden">
+        <div
+          className={cn(
+            "h-full rounded-full",
+            value >= 0.85 ? "bg-safe" : value >= 0.7 ? "bg-amber-400" : "bg-destructive",
+          )}
+          style={{ width: `${pct}%` }}
+        />
+      </div>
     </div>
   );
 }

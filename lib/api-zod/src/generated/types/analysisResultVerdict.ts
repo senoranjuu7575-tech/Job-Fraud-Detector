@@ -6,6 +6,9 @@
  * OpenAPI spec version: 0.1.0
  */
 
+/**
+ * Final combined verdict
+ */
 export type AnalysisResultVerdict =
   (typeof AnalysisResultVerdict)[keyof typeof AnalysisResultVerdict];
 

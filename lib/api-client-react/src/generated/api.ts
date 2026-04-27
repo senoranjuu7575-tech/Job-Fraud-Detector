@@ -21,6 +21,10 @@ import type {
   AdminUser,
   AnalysisResult,
   AnalyzeRequest,
+  AnalyzeUrlRequest,
+  AnalyzeUrlResult,
+  BatchAnalyzeRequest,
+  BatchAnalyzeResult,
   DashboardSummary,
   ErrorResponse,
   HealthStatus,
@@ -28,6 +32,7 @@ import type {
   InsightsSummary,
   KeywordCount,
   MeResponse,
+  ModelMetrics,
   SaveHistoryRequest,
   TrendPoint,
   UpdateUserRoleRequest,
@@ -265,6 +270,253 @@ export const useAnalyzeJob = <
 > => {
   return useMutation(getAnalyzeJobMutationOptions(options));
 };
+
+/**
+ * @summary Analyze multiple job descriptions in a single request
+ */
+export const getAnalyzeBatchUrl = () => {
+  return `/api/analyze/batch`;
+};
+
+export const analyzeBatch = async (
+  batchAnalyzeRequest: BatchAnalyzeRequest,
+  options?: RequestInit,
+): Promise<BatchAnalyzeResult> => {
+  return customFetch<BatchAnalyzeResult>(getAnalyzeBatchUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(batchAnalyzeRequest),
+  });
+};
+
+export const getAnalyzeBatchMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof analyzeBatch>>,
+    TError,
+    { data: BodyType<BatchAnalyzeRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof analyzeBatch>>,
+  TError,
+  { data: BodyType<BatchAnalyzeRequest> },
+  TContext
+> => {
+  const mutationKey = ["analyzeBatch"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof analyzeBatch>>,
+    { data: BodyType<BatchAnalyzeRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return analyzeBatch(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AnalyzeBatchMutationResult = NonNullable<
+  Awaited<ReturnType<typeof analyzeBatch>>
+>;
+export type AnalyzeBatchMutationBody = BodyType<BatchAnalyzeRequest>;
+export type AnalyzeBatchMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Analyze multiple job descriptions in a single request
+ */
+export const useAnalyzeBatch = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof analyzeBatch>>,
+    TError,
+    { data: BodyType<BatchAnalyzeRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof analyzeBatch>>,
+  TError,
+  { data: BodyType<BatchAnalyzeRequest> },
+  TContext
+> => {
+  return useMutation(getAnalyzeBatchMutationOptions(options));
+};
+
+/**
+ * @summary Fetch a job posting URL and analyze its content
+ */
+export const getAnalyzeUrlUrl = () => {
+  return `/api/analyze/url`;
+};
+
+export const analyzeUrl = async (
+  analyzeUrlRequest: AnalyzeUrlRequest,
+  options?: RequestInit,
+): Promise<AnalyzeUrlResult> => {
+  return customFetch<AnalyzeUrlResult>(getAnalyzeUrlUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(analyzeUrlRequest),
+  });
+};
+
+export const getAnalyzeUrlMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof analyzeUrl>>,
+    TError,
+    { data: BodyType<AnalyzeUrlRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof analyzeUrl>>,
+  TError,
+  { data: BodyType<AnalyzeUrlRequest> },
+  TContext
+> => {
+  const mutationKey = ["analyzeUrl"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof analyzeUrl>>,
+    { data: BodyType<AnalyzeUrlRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return analyzeUrl(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AnalyzeUrlMutationResult = NonNullable<
+  Awaited<ReturnType<typeof analyzeUrl>>
+>;
+export type AnalyzeUrlMutationBody = BodyType<AnalyzeUrlRequest>;
+export type AnalyzeUrlMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Fetch a job posting URL and analyze its content
+ */
+export const useAnalyzeUrl = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof analyzeUrl>>,
+    TError,
+    { data: BodyType<AnalyzeUrlRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof analyzeUrl>>,
+  TError,
+  { data: BodyType<AnalyzeUrlRequest> },
+  TContext
+> => {
+  return useMutation(getAnalyzeUrlMutationOptions(options));
+};
+
+/**
+ * @summary Get evaluation metrics for the ML classifier
+ */
+export const getGetAdminModelMetricsUrl = () => {
+  return `/api/admin/model-metrics`;
+};
+
+export const getAdminModelMetrics = async (
+  options?: RequestInit,
+): Promise<ModelMetrics> => {
+  return customFetch<ModelMetrics>(getGetAdminModelMetricsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetAdminModelMetricsQueryKey = () => {
+  return [`/api/admin/model-metrics`] as const;
+};
+
+export const getGetAdminModelMetricsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getAdminModelMetrics>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getAdminModelMetrics>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetAdminModelMetricsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getAdminModelMetrics>>
+  > = ({ signal }) => getAdminModelMetrics({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getAdminModelMetrics>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetAdminModelMetricsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getAdminModelMetrics>>
+>;
+export type GetAdminModelMetricsQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Get evaluation metrics for the ML classifier
+ */
+
+export function useGetAdminModelMetrics<
+  TData = Awaited<ReturnType<typeof getAdminModelMetrics>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getAdminModelMetrics>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetAdminModelMetricsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * @summary List the current user's analysis history

@@ -6,10 +6,13 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { AnalysisResultRiskLevel } from "./analysisResultRiskLevel";
+import type { AnalysisResultRuleBased } from "./analysisResultRuleBased";
 import type { AnalysisResultVerdict } from "./analysisResultVerdict";
 import type { KeywordHit } from "./keywordHit";
+import type { MlPrediction } from "./mlPrediction";
 
 export interface AnalysisResult {
+  /** Final combined verdict */
   verdict: AnalysisResultVerdict;
   /** Confidence percentage 0-100 */
   confidence: number;
@@ -17,4 +20,6 @@ export interface AnalysisResult {
   reasons: string[];
   keywords: KeywordHit[];
   explanation: string;
+  ruleBased: AnalysisResultRuleBased;
+  ml: MlPrediction;
 }

@@ -84,6 +84,75 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /analyze/batch:
+    post:
+      operationId: analyzeBatch
+      tags: [analyze]
+      summary: Analyze multiple job descriptions in a single request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BatchAnalyzeRequest"
+      responses:
+        "200":
+          description: Batch analysis result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BatchAnalyzeResult"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /analyze/url:
+    post:
+      operationId: analyzeUrl
+      tags: [analyze]
+      summary: Fetch a job posting URL and analyze its content
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeUrlRequest"
+      responses:
+        "200":
+          description: URL analysis result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyzeUrlResult"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/model-metrics:
+    get:
+      operationId: getAdminModelMetrics
+      tags: [admin]
+      summary: Get evaluation metrics for the ML classifier
+      responses:
+        "200":
+          description: Model metrics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelMetrics"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /history:
     get:
       operationId: listHistory
@@ -380,12 +449,53 @@ components:
         - keyword
         - weight
 
+    TokenContribution:
+      type: object
+      properties:
+        token:
+          type: string
+        contribution:
+          type: number
+      required:
+        - token
+        - contribution
+
+    MlPrediction:
+      type: object
+      properties:
+        verdict:
+          type: string
+          enum: [fake, safe]
+        confidence:
+          type: integer
+          description: Confidence percentage 0-100
+        scores:
+          type: object
+          properties:
+            fake:
+              type: number
+            safe:
+              type: number
+          required:
+            - fake
+            - safe
+        topTokens:
+          type: array
+          items:
+            $ref: "#/components/schemas/TokenContribution"
+      required:
+        - verdict
+        - confidence
+        - scores
+        - topTokens
+
     AnalysisResult:
       type: object
       properties:
         verdict:
           type: string
           enum: [fake, safe]
+          description: Final combined verdict
         confidence:
           type: integer
           description: Confidence percentage 0-100
@@ -402,6 +512,19 @@ components:
             $ref: "#/components/schemas/KeywordHit"
         explanation:
           type: string
+        ruleBased:
+          type: object
+          properties:
+            verdict:
+              type: string
+              enum: [fake, safe]
+            confidence:
+              type: integer
+          required:
+            - verdict
+            - confidence
+        ml:
+          $ref: "#/components/schemas/MlPrediction"
       required:
         - verdict
         - confidence
@@ -409,6 +532,137 @@ components:
         - reasons
         - keywords
         - explanation
+        - ruleBased
+        - ml
+
+    BatchAnalyzeRequest:
+      type: object
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            type: object
+            properties:
+              label:
+                type: string
+                description: Optional label/title for this item
+              text:
+                type: string
+                minLength: 1
+            required:
+              - text
+      required:
+        - items
+
+    BatchAnalyzeResultItem:
+      type: object
+      properties:
+        label:
+          type: string
+        verdict:
+          type: string
+          enum: [fake, safe]
+        confidence:
+          type: integer
+        riskLevel:
+          type: string
+          enum: [low, medium, high]
+        topReason:
+          type: string
+      required:
+        - verdict
+        - confidence
+        - riskLevel
+
+    BatchAnalyzeResult:
+      type: object
+      properties:
+        total:
+          type: integer
+        fakeCount:
+          type: integer
+        safeCount:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/BatchAnalyzeResultItem"
+      required:
+        - total
+        - fakeCount
+        - safeCount
+        - items
+
+    AnalyzeUrlRequest:
+      type: object
+      properties:
+        url:
+          type: string
+          format: uri
+      required:
+        - url
+
+    AnalyzeUrlResult:
+      type: object
+      properties:
+        sourceUrl:
+          type: string
+        extractedText:
+          type: string
+        result:
+          $ref: "#/components/schemas/AnalysisResult"
+      required:
+        - sourceUrl
+        - extractedText
+        - result
+
+    ConfusionMatrix:
+      type: object
+      properties:
+        truePositive:
+          type: integer
+        trueNegative:
+          type: integer
+        falsePositive:
+          type: integer
+        falseNegative:
+          type: integer
+      required:
+        - truePositive
+        - trueNegative
+        - falsePositive
+        - falseNegative
+
+    ModelMetrics:
+      type: object
+      properties:
+        accuracy:
+          type: number
+        precision:
+          type: number
+        recall:
+          type: number
+        f1:
+          type: number
+        confusionMatrix:
+          $ref: "#/components/schemas/ConfusionMatrix"
+        trainSize:
+          type: integer
+        testSize:
+          type: integer
+        vocabularySize:
+          type: integer
+      required:
+        - accuracy
+        - precision
+        - recall
+        - f1
+        - confusionMatrix
+        - trainSize
+        - testSize
+        - vocabularySize
 
     SaveHistoryRequest:
       type: object

@@ -11,6 +11,7 @@ import { AppLayout } from "@/components/layout/AppLayout";
 import Landing from "@/pages/landing";
 import Dashboard from "@/pages/dashboard";
 import Analyze from "@/pages/analyze";
+import Bulk from "@/pages/bulk";
 import Insights from "@/pages/insights";
 import HistoryPage from "@/pages/history";
 import Profile from "@/pages/profile";
@@ -201,6 +202,7 @@ function ClerkProviderWithRoutes() {
           
           <Route path="/dashboard"><ProtectedRoute component={Dashboard} /></Route>
           <Route path="/analyze"><ProtectedRoute component={Analyze} /></Route>
+          <Route path="/bulk"><ProtectedRoute component={Bulk} /></Route>
           <Route path="/insights"><ProtectedRoute component={Insights} /></Route>
           <Route path="/history"><ProtectedRoute component={HistoryPage} /></Route>
           <Route path="/profile"><ProtectedRoute component={Profile} /></Route>

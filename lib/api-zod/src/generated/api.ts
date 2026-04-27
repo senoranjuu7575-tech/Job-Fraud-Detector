@@ -34,7 +34,7 @@ export const AnalyzeJobBody = zod.object({
 });
 
 export const AnalyzeJobResponse = zod.object({
-  verdict: zod.enum(["fake", "safe"]),
+  verdict: zod.enum(["fake", "safe"]).describe("Final combined verdict"),
   confidence: zod.number().describe("Confidence percentage 0-100"),
   riskLevel: zod.enum(["low", "medium", "high"]),
   reasons: zod.array(zod.string()),
@@ -45,6 +45,122 @@ export const AnalyzeJobResponse = zod.object({
     }),
   ),
   explanation: zod.string(),
+  ruleBased: zod.object({
+    verdict: zod.enum(["fake", "safe"]),
+    confidence: zod.number(),
+  }),
+  ml: zod.object({
+    verdict: zod.enum(["fake", "safe"]),
+    confidence: zod.number().describe("Confidence percentage 0-100"),
+    scores: zod.object({
+      fake: zod.number(),
+      safe: zod.number(),
+    }),
+    topTokens: zod.array(
+      zod.object({
+        token: zod.string(),
+        contribution: zod.number(),
+      }),
+    ),
+  }),
+});
+
+/**
+ * @summary Analyze multiple job descriptions in a single request
+ */
+
+export const analyzeBatchBodyItemsMax = 50;
+
+export const AnalyzeBatchBody = zod.object({
+  items: zod
+    .array(
+      zod.object({
+        label: zod
+          .string()
+          .optional()
+          .describe("Optional label\/title for this item"),
+        text: zod.string().min(1),
+      }),
+    )
+    .min(1)
+    .max(analyzeBatchBodyItemsMax),
+});
+
+export const AnalyzeBatchResponse = zod.object({
+  total: zod.number(),
+  fakeCount: zod.number(),
+  safeCount: zod.number(),
+  items: zod.array(
+    zod.object({
+      label: zod.string().optional(),
+      verdict: zod.enum(["fake", "safe"]),
+      confidence: zod.number(),
+      riskLevel: zod.enum(["low", "medium", "high"]),
+      topReason: zod.string().optional(),
+    }),
+  ),
+});
+
+/**
+ * @summary Fetch a job posting URL and analyze its content
+ */
+export const AnalyzeUrlBody = zod.object({
+  url: zod.string().url(),
+});
+
+export const AnalyzeUrlResponse = zod.object({
+  sourceUrl: zod.string(),
+  extractedText: zod.string(),
+  result: zod.object({
+    verdict: zod.enum(["fake", "safe"]).describe("Final combined verdict"),
+    confidence: zod.number().describe("Confidence percentage 0-100"),
+    riskLevel: zod.enum(["low", "medium", "high"]),
+    reasons: zod.array(zod.string()),
+    keywords: zod.array(
+      zod.object({
+        keyword: zod.string(),
+        weight: zod.number(),
+      }),
+    ),
+    explanation: zod.string(),
+    ruleBased: zod.object({
+      verdict: zod.enum(["fake", "safe"]),
+      confidence: zod.number(),
+    }),
+    ml: zod.object({
+      verdict: zod.enum(["fake", "safe"]),
+      confidence: zod.number().describe("Confidence percentage 0-100"),
+      scores: zod.object({
+        fake: zod.number(),
+        safe: zod.number(),
+      }),
+      topTokens: zod.array(
+        zod.object({
+          token: zod.string(),
+          contribution: zod.number(),
+        }),
+      ),
+    }),
+  }),
+});
+
+/**
+ * @summary Get evaluation metrics for the ML classifier
+ */
+export const GetAdminModelMetricsResponse = zod.object({
+  accuracy: zod.number(),
+  precision: zod.number(),
+  recall: zod.number(),
+  f1: zod.number(),
+  confusionMatrix: zod.object({
+    truePositive: zod.number(),
+    trueNegative: zod.number(),
+    falsePositive: zod.number(),
+    falseNegative: zod.number(),
+  }),
+  trainSize: zod.number(),
+  testSize: zod.number(),
+  vocabularySize: zod.number(),
 });
 
 /**
