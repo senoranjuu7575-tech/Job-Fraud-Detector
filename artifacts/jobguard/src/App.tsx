@@ -14,6 +14,7 @@ import Analyze from "@/pages/analyze";
 import Bulk from "@/pages/bulk";
 import Insights from "@/pages/insights";
 import HistoryPage from "@/pages/history";
+import HistoryDetail from "@/pages/history-detail";
 import Profile from "@/pages/profile";
 import Admin from "@/pages/admin";
 import NotFound from "@/pages/not-found";
@@ -206,6 +207,7 @@ function ClerkProviderWithRoutes() {
           <Route path="/bulk"><ProtectedRoute component={Bulk} /></Route>
           <Route path="/insights"><ProtectedRoute component={Insights} /></Route>
           <Route path="/history"><ProtectedRoute component={HistoryPage} /></Route>
+          <Route path="/history/:id"><ProtectedRoute component={HistoryDetail} /></Route>
           <Route path="/profile"><ProtectedRoute component={Profile} /></Route>
           <Route path="/admin"><ProtectedRoute component={() => <AdminOnlyRoute component={Admin} />} /></Route>
           

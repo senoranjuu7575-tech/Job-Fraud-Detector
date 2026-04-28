@@ -4,7 +4,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Trash2, Search } from "lucide-react";
+import { Trash2, Search, Eye } from "lucide-react";
 import { motion } from "framer-motion";
 import { Link } from "wouter";
 import {
@@ -91,14 +91,16 @@ export default function HistoryPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {history.map((item, index) => (
-                    <TableRow key={item.id} className="border-border/50 hover:bg-white/5 transition-colors">
+                  {history.map((item) => (
+                    <TableRow key={item.id} className="border-border/50 hover:bg-white/5 transition-colors group">
                       <TableCell className="font-mono text-xs text-muted-foreground">{item.id}</TableCell>
                       <TableCell>
-                        <div className="truncate max-w-[300px] sm:max-w-[400px] md:max-w-[500px]">
-                          {item.text.substring(0, 80)}
-                          {item.text.length > 80 ? "..." : ""}
-                        </div>
+                        <Link href={`/history/${item.id}`}>
+                          <div className="truncate max-w-[300px] sm:max-w-[400px] md:max-w-[500px] cursor-pointer group-hover:text-primary transition-colors">
+                            {item.text.substring(0, 80)}
+                            {item.text.length > 80 ? "..." : ""}
+                          </div>
+                        </Link>
                       </TableCell>
                       <TableCell className="text-center">
                         <Badge variant={item.verdict === "fake" ? "destructive" : "default"} className={item.verdict === "safe" ? "bg-safe text-safe-foreground" : ""}>
@@ -110,30 +112,37 @@ export default function HistoryPage() {
                         {new Date(item.createdAt).toLocaleDateString()}
                       </TableCell>
                       <TableCell className="text-center">
-                        <AlertDialog>
-                          <AlertDialogTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10">
-                              <Trash2 className="h-4 w-4" />
+                        <div className="flex items-center justify-center gap-1">
+                          <Link href={`/history/${item.id}`}>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary hover:bg-primary/10" title="View details">
+                              <Eye className="h-4 w-4" />
                             </Button>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent className="glass-panel border-border">
-                            <AlertDialogHeader>
-                              <AlertDialogTitle>Delete History Item?</AlertDialogTitle>
-                              <AlertDialogDescription>
-                                This will permanently remove this analysis from your history. This action cannot be undone.
-                              </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                              <AlertDialogCancel className="border-border hover:bg-white/5">Cancel</AlertDialogCancel>
-                              <AlertDialogAction 
-                                onClick={() => handleDelete(item.id)}
-                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                              >
-                                Delete
-                              </AlertDialogAction>
-                            </AlertDialogFooter>
-                          </AlertDialogContent>
-                        </AlertDialog>
+                          </Link>
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10">
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent className="glass-panel border-border">
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Delete History Item?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  This will permanently remove this analysis from your history. This action cannot be undone.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel className="border-border hover:bg-white/5">Cancel</AlertDialogCancel>
+                                <AlertDialogAction 
+                                  onClick={() => handleDelete(item.id)}
+                                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                >
+                                  Delete
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))}
