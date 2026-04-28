@@ -40,7 +40,7 @@ AI-powered job-fraud detection web app. Users paste a job description and get a 
 
 - `/` — landing (signed-out) or redirect to `/dashboard` (signed-in)
 - `/sign-in/*?`, `/sign-up/*?` — Clerk auth pages
-- `/dashboard`, `/analyze`, `/bulk`, `/insights`, `/history`, `/profile` — signed-in user pages
+- `/dashboard`, `/analyze`, `/scan` (image OCR + URL), `/insights`, `/history`, `/profile` — signed-in user pages
 - `/admin` — admin-only dashboard (with ML model metrics + confusion matrix)
 
 ## Tier 1 academic features (complete)
@@ -48,7 +48,7 @@ AI-powered job-fraud detection web app. Users paste a job description and get a 
 - ML classifier (Naive Bayes) with confusion matrix, accuracy/precision/recall/F1.
 - Side-by-side **Rule vs ML** verdict cards on the analyze page.
 - **XAI**: dual-color highlighting in the original text (red = rule signals, amber = ML signals) + token contribution badges.
-- **Bulk** CSV upload (papaparse, max 50 rows, `text` column) with summary + per-row table.
+- **Image OCR scan** — upload a screenshot of a job posting; tesseract.js extracts text in-browser, then dual-engine analysis runs.
 - **URL scan** with SSRF-safe fetch and html-to-text extraction.
 - **PDF report** export via `jspdf` (`src/lib/pdf-export.ts`).
 - **Admin model dashboard** — train/test sizes, vocabulary, accuracy/precision/recall/F1, confusion matrix.

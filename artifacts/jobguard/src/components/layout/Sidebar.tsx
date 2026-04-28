@@ -9,7 +9,7 @@ import {
   User, 
   ShieldAlert,
   LogOut,
-  Layers
+  ScanLine
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -21,7 +21,7 @@ export function Sidebar() {
   const navItems = [
     { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
     { name: "Analyze Job", href: "/analyze", icon: ShieldCheck },
-    { name: "Bulk & URL", href: "/bulk", icon: Layers },
+    { name: "Image & URL", href: "/scan", icon: ScanLine },
     { name: "Insights", href: "/insights", icon: LineChart },
     { name: "History", href: "/history", icon: History },
     { name: "Profile", href: "/profile", icon: User },
