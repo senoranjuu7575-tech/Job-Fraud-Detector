@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { exportAnalysisToPdf } from "@/lib/pdf-export";
 import { cn } from "@/lib/utils";
+import { VerdictStamp } from "@/components/verdict-stamp";
 import {
   useAnalyzeState,
   setAnalyzeText,
@@ -197,7 +198,12 @@ export default function Analyze() {
             <Card className="glass-panel border-0 overflow-hidden relative">
               <div className={`absolute top-0 left-0 w-1 h-full ${data.verdict === 'fake' ? 'bg-destructive' : 'bg-safe'}`} />
 
-              <CardHeader className="pb-4">
+              {/* Official seal / stamp overlay */}
+              <div className="absolute right-4 sm:right-8 top-1/2 -translate-y-1/2 z-10 hidden md:block">
+                <VerdictStamp verdict={data.verdict} size={150} />
+              </div>
+
+              <CardHeader className="pb-4 md:pr-[180px]">
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                   <div className="flex items-center gap-3">
                     {data.verdict === 'fake' ? (
@@ -232,6 +238,11 @@ export default function Analyze() {
                       {data.confidence}%
                     </div>
                   </div>
+                </div>
+
+                {/* Mobile-only stamp (centered) */}
+                <div className="flex md:hidden justify-center pt-4">
+                  <VerdictStamp verdict={data.verdict} size={130} />
                 </div>
               </CardHeader>
             </Card>

@@ -22,6 +22,7 @@ import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { exportHistoryItemToPdf } from "@/lib/pdf-export";
 import { cn } from "@/lib/utils";
+import { VerdictStamp } from "@/components/verdict-stamp";
 
 export default function HistoryDetail() {
   const [, params] = useRoute<{ id: string }>("/history/:id");
@@ -180,7 +181,13 @@ export default function HistoryDetail() {
 
       <Card className="glass-panel border-0 overflow-hidden relative">
         <div className={`absolute top-0 left-0 w-1 h-full ${item.verdict === "fake" ? "bg-destructive" : "bg-safe"}`} />
-        <CardHeader className="pb-4">
+
+        {/* Official seal / stamp overlay */}
+        <div className="absolute right-4 sm:right-8 top-1/2 -translate-y-1/2 z-10 hidden md:block">
+          <VerdictStamp verdict={item.verdict} size={150} />
+        </div>
+
+        <CardHeader className="pb-4 md:pr-[180px]">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div className="flex items-center gap-3">
               {item.verdict === "fake" ? (
@@ -218,6 +225,11 @@ export default function HistoryDetail() {
                 {item.confidence}%
               </div>
             </div>
+          </div>
+
+          {/* Mobile-only stamp */}
+          <div className="flex md:hidden justify-center pt-4">
+            <VerdictStamp verdict={item.verdict} size={130} />
           </div>
         </CardHeader>
       </Card>
