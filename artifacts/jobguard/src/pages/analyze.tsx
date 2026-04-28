@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useAnalyzeJob, useSaveHistory, getListHistoryQueryKey, getGetDashboardQueryKey, getGetInsightsQueryKey } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -10,9 +9,16 @@ import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { exportAnalysisToPdf } from "@/lib/pdf-export";
 import { cn } from "@/lib/utils";
+import {
+  useAnalyzeState,
+  setAnalyzeText,
+  setAnalyzeResult,
+  markAnalyzeSaved,
+  clearAnalyzeState,
+} from "@/lib/analyze-state";
 
 export default function Analyze() {
-  const [text, setText] = useState("");
+  const { text, result: data, saved } = useAnalyzeState();
   const queryClient = useQueryClient();
   const analyzeMutation = useAnalyzeJob();
   const saveMutation = useSaveHistory();
@@ -22,24 +28,31 @@ export default function Analyze() {
       toast.error("Please enter a job description");
       return;
     }
-    analyzeMutation.mutate({ data: { text } });
+    analyzeMutation.mutate(
+      { data: { text } },
+      {
+        onSuccess: (res) => setAnalyzeResult(res),
+        onError: () => toast.error("Analysis failed. Please try again."),
+      },
+    );
   };
 
   const handleSave = () => {
-    if (!analyzeMutation.data || !text) return;
+    if (!data || !text) return;
     saveMutation.mutate({
       data: {
         text,
-        verdict: analyzeMutation.data.verdict,
-        confidence: analyzeMutation.data.confidence,
-        riskLevel: analyzeMutation.data.riskLevel,
-        reasons: analyzeMutation.data.reasons,
-        keywords: analyzeMutation.data.keywords,
-        explanation: analyzeMutation.data.explanation,
+        verdict: data.verdict,
+        confidence: data.confidence,
+        riskLevel: data.riskLevel,
+        reasons: data.reasons,
+        keywords: data.keywords,
+        explanation: data.explanation,
       }
     }, {
       onSuccess: () => {
         toast.success("Analysis saved to history");
+        markAnalyzeSaved();
         queryClient.invalidateQueries({ queryKey: getListHistoryQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetDashboardQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetInsightsQueryKey() });
@@ -49,15 +62,15 @@ export default function Analyze() {
   };
 
   const handleClear = () => {
-    setText("");
+    clearAnalyzeState();
     analyzeMutation.reset();
     saveMutation.reset();
   };
 
   const handleDownloadPdf = () => {
-    if (!analyzeMutation.data || !text) return;
+    if (!data || !text) return;
     try {
-      exportAnalysisToPdf({ result: analyzeMutation.data, originalText: text });
+      exportAnalysisToPdf({ result: data, originalText: text });
       toast.success("PDF report downloaded");
     } catch {
       toast.error("Failed to generate PDF");
@@ -65,13 +78,13 @@ export default function Analyze() {
   };
 
   const renderHighlightedText = () => {
-    if (!analyzeMutation.data || !text) return null;
+    if (!data || !text) return null;
 
     type Match = { start: number; end: number; kind: "rule" | "ml" };
     const matches: Match[] = [];
     const lowerText = text.toLowerCase();
 
-    const ruleKeywords = [...analyzeMutation.data.keywords]
+    const ruleKeywords = [...data.keywords]
       .sort((a, b) => b.keyword.length - a.keyword.length);
     for (const { keyword } of ruleKeywords) {
       const lk = keyword.toLowerCase();
@@ -87,7 +100,7 @@ export default function Analyze() {
       }
     }
 
-    const mlTokens = analyzeMutation.data.ml.topTokens
+    const mlTokens = data.ml.topTokens
       .filter((t) => t.contribution > 0)
       .map((t) => t.token.toLowerCase());
     for (const tok of mlTokens) {
@@ -132,8 +145,6 @@ export default function Analyze() {
     return <p className="whitespace-pre-wrap text-sm leading-relaxed">{parts}</p>;
   };
 
-  const data = analyzeMutation.data;
-
   return (
     <div className="space-y-6 pb-8 max-w-5xl mx-auto">
       <div>
@@ -148,7 +159,7 @@ export default function Analyze() {
               placeholder="Paste the full job description here..."
               className="min-h-[250px] resize-y bg-black/20 border-white/10 focus-visible:ring-primary text-base"
               value={text}
-              onChange={(e) => setText(e.target.value.substring(0, 5000))}
+              onChange={(e) => setAnalyzeText(e.target.value.substring(0, 5000))}
               disabled={analyzeMutation.isPending || !!data}
             />
             <div className="absolute bottom-3 right-3 text-xs text-muted-foreground bg-background/80 px-2 py-1 rounded backdrop-blur-sm">
@@ -344,17 +355,17 @@ export default function Analyze() {
 
                 <div className="flex flex-wrap justify-end gap-3 pt-4 border-t border-border/50">
                   <Button variant="ghost" onClick={handleClear} disabled={saveMutation.isPending}>
-                    Clear
+                    Clear & Start New
                   </Button>
                   <Button variant="outline" onClick={handleDownloadPdf}>
                     <FileDown className="w-4 h-4 mr-2" /> Download PDF
                   </Button>
                   <Button
                     onClick={handleSave}
-                    disabled={saveMutation.isPending || saveMutation.isSuccess}
+                    disabled={saveMutation.isPending || saved}
                     className="shadow-lg shadow-primary/20"
                   >
-                    {saveMutation.isSuccess ? (
+                    {saved ? (
                       <><ShieldCheck className="w-4 h-4 mr-2" /> Saved to History</>
                     ) : saveMutation.isPending ? (
                       <><RefreshCw className="w-4 h-4 mr-2 animate-spin" /> Saving...</>
