@@ -1,12 +1,26 @@
 import { useGetMe, useGetDashboard } from "@workspace/api-client-react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { ShieldAlert, ShieldCheck, Activity, BrainCircuit } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ShieldAlert, ShieldCheck, Activity, BrainCircuit, ArrowRight, Clock } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CountUp } from "@/components/ui/count-up";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { motion } from "framer-motion";
+import { VerdictStamp } from "@/components/verdict-stamp";
+
+function timeAgo(dateStr: string): string {
+  const diff = Date.now() - new Date(dateStr).getTime();
+  const secs = Math.floor(diff / 1000);
+  if (secs < 60) return "just now";
+  const mins = Math.floor(secs / 60);
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  if (days < 7) return `${days}d ago`;
+  return new Date(dateStr).toLocaleDateString();
+}
 
 export default function Dashboard() {
   const { data: me, isLoading: meLoading } = useGetMe();
@@ -124,32 +138,99 @@ export default function Dashboard() {
 
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }}>
             <Card className="glass-panel border-0">
-              <CardHeader>
-                <CardTitle>Recent Analysis</CardTitle>
-                <CardDescription>Your last 5 scanned job postings.</CardDescription>
+              <CardHeader className="flex flex-row items-center justify-between pb-3">
+                <div>
+                  <CardTitle className="flex items-center gap-2">
+                    <Clock className="w-5 h-5 text-primary" />
+                    Recent Activity
+                  </CardTitle>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Your last {dashboard?.recent.length ?? 0} scanned job postings.
+                  </p>
+                </div>
+                <Link href="/history">
+                  <Button variant="ghost" size="sm" className="text-primary hover:text-primary hover:bg-primary/10">
+                    View all <ArrowRight className="w-4 h-4 ml-1" />
+                  </Button>
+                </Link>
               </CardHeader>
               <CardContent>
-                <div className="space-y-4">
-                  {dashboard?.recent.map((item) => (
-                    <div key={item.id} className="flex items-center justify-between p-4 rounded-xl bg-black/20 border border-white/5">
-                      <div className="flex-1 min-w-0 pr-4">
-                        <p className="text-sm truncate text-foreground/90">{item.text.substring(0, 100)}...</p>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          {new Date(item.createdAt).toLocaleDateString()}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-4 flex-shrink-0">
-                        <div className="text-right hidden sm:block">
-                          <p className="text-xs text-muted-foreground">Confidence</p>
-                          <p className="text-sm font-semibold">{item.confidence}%</p>
-                        </div>
-                        <Badge variant={item.verdict === "fake" ? "destructive" : "default"} className={item.verdict === "safe" ? "bg-safe text-safe-foreground" : ""}>
-                          {item.verdict.toUpperCase()}
-                        </Badge>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                {dashboard?.recent.length === 0 ? (
+                  <p className="text-center text-muted-foreground py-8 text-sm">
+                    No saved scans yet — analyze a posting and save it to see it here.
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+                    {dashboard?.recent.map((item, i) => (
+                      <motion.div
+                        key={item.id}
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: 0.55 + i * 0.05 }}
+                      >
+                        <Link href={`/history/${item.id}`}>
+                          <div
+                            className={`group relative h-full p-4 rounded-2xl border bg-black/20 hover:bg-black/30 transition-all cursor-pointer overflow-hidden flex flex-col ${
+                              item.verdict === "fake"
+                                ? "border-destructive/20 hover:border-destructive/50"
+                                : "border-safe/20 hover:border-safe/50"
+                            }`}
+                          >
+                            <div
+                              className={`absolute top-0 left-0 w-1 h-full ${
+                                item.verdict === "fake" ? "bg-destructive" : "bg-safe"
+                              }`}
+                            />
+
+                            {/* Stamp */}
+                            <div className="flex justify-center py-2">
+                              <VerdictStamp verdict={item.verdict} size={92} />
+                            </div>
+
+                            {/* Confidence */}
+                            <div className="text-center mt-1 mb-3">
+                              <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
+                                Confidence
+                              </div>
+                              <div
+                                className={`text-xl font-bold ${
+                                  item.verdict === "fake" ? "text-destructive" : "text-safe"
+                                }`}
+                              >
+                                {item.confidence}%
+                              </div>
+                            </div>
+
+                            {/* Excerpt */}
+                            <p className="text-xs text-foreground/70 line-clamp-2 leading-relaxed mb-3 flex-1">
+                              {item.text.substring(0, 90)}
+                              {item.text.length > 90 ? "..." : ""}
+                            </p>
+
+                            {/* Footer */}
+                            <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/5">
+                              <Badge
+                                variant="outline"
+                                className={`text-[10px] py-0 px-1.5 h-4 ${
+                                  item.riskLevel === "high"
+                                    ? "border-destructive/40 text-destructive"
+                                    : item.riskLevel === "medium"
+                                    ? "border-amber-500/40 text-amber-300"
+                                    : "border-safe/40 text-safe"
+                                }`}
+                              >
+                                {item.riskLevel.toUpperCase()}
+                              </Badge>
+                              <span className="text-[10px] text-muted-foreground">
+                                {timeAgo(item.createdAt)}
+                              </span>
+                            </div>
+                          </div>
+                        </Link>
+                      </motion.div>
+                    ))}
+                  </div>
+                )}
               </CardContent>
             </Card>
           </motion.div>
